@@ -56,16 +56,17 @@ endif
 endif
 
 PROMU_VERSION ?= 0.17.0
-PROMU_URL     := https://github.com/prometheus/promu/releases/download/v$(PROMU_VERSION)/promu-$(PROMU_VERSION).$(GO_BUILD_PLATFORM).tar.gz
+PROMU_URL     := https://cloud.loongnix.cn/releases/loongarch64abi1/promu/0.17.0/promu-0.17.0-linux-loong64.tar.gz
+GOLANGCI_LINT_URL := http://cloud.loongnix.xa/releases/loongarch64abi1/golangci/golangci-lint/2.0.2/golangci-lint-2.0.2-linux-loong64.tar.gz
 
-SKIP_GOLANGCI_LINT :=
+SKIP_GOLANGCI_LINT := 
 GOLANGCI_LINT :=
 GOLANGCI_LINT_OPTS ?=
 GOLANGCI_LINT_VERSION ?= v2.0.2
 # golangci-lint only supports linux, darwin and windows platforms on i386/amd64/arm64.
 # windows isn't included here because of the path separator being different.
 ifeq ($(GOHOSTOS),$(filter $(GOHOSTOS),linux darwin))
-	ifeq ($(GOHOSTARCH),$(filter $(GOHOSTARCH),amd64 i386 arm64))
+	ifeq ($(GOHOSTARCH),$(filter $(GOHOSTARCH),amd64 i386 arm64 loong64))
 		# If we're in CI and there is an Actions file, that means the linter
 		# is being run in Actions, so we don't need to run it here.
 		ifneq (,$(SKIP_GOLANGCI_LINT))
@@ -245,7 +246,7 @@ $(PROMU):
 	$(eval PROMU_TMP := $(shell mktemp -d))
 	curl -s -L $(PROMU_URL) | tar -xvzf - -C $(PROMU_TMP)
 	mkdir -p $(FIRST_GOPATH)/bin
-	cp $(PROMU_TMP)/promu-$(PROMU_VERSION).$(GO_BUILD_PLATFORM)/promu $(FIRST_GOPATH)/bin/promu
+	cp $(PROMU_TMP)/promu $(FIRST_GOPATH)/bin/promu
 	rm -r $(PROMU_TMP)
 
 .PHONY: proto
@@ -256,9 +257,13 @@ proto:
 ifdef GOLANGCI_LINT
 $(GOLANGCI_LINT):
 	mkdir -p $(FIRST_GOPATH)/bin
+ifeq ($(GOHOSTARCH), loong64)
+	curl -s -L $(GOLANGCI_LINT_URL) | tar -xzf - --strip-components=1 -C $(FIRST_GOPATH)/bin
+else
 	curl -sfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
 		| sed -e '/install -d/d' \
 		| sh -s -- -b $(FIRST_GOPATH)/bin $(GOLANGCI_LINT_VERSION)
+endif
 endif
 
 .PHONY: precheck
